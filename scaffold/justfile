@@ -5,7 +5,7 @@ default:
     @just --list
 
 check:
-    @echo "just check is not implemented. See process/task-recipes.md in Threnos." >&2
+    @echo "just check is not implemented. Run nix run .#records, then nix flake check, then your own checks. See process/task-recipes.md in Threnos." >&2
     @exit 1
 
 mutate component *flags:

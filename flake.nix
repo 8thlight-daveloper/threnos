@@ -34,6 +34,14 @@
         default = pkgs.mkShell { packages = threnos.devPackages pkgs; };
       });
 
+      # Threnos's own records, checked on the working tree. A project gets its records app from mkProject.
+      apps = forAllSystems (pkgs: {
+        records = {
+          type = "app";
+          program = lib.getExe (threnos.mkRecords pkgs "--framework");
+        };
+      });
+
       # Everything with each skill at its default. Projects build their own through lib.projectOutputs.
       packages = forAllSystems (pkgs: {
         threnos-tree = threnos.mkTree pkgs (threnos.resolve ./scaffold/.threnos/config.toml);

@@ -286,6 +286,25 @@ let
     '';
   };
 
+  # Runs the records check on the working tree, which nix flake check cannot see until files are staged.
+  # Warns about untracked files that Git does not ignore. flags come before the user's own, such as --framework.
+  mkRecords = pkgs: flags: pkgs.writeShellApplication {
+    name = "threnos-records";
+    runtimeInputs = [ pkgs.git ];
+    text = ''
+      root=$(git rev-parse --show-toplevel)
+      cd "$root"
+      if [ ! -f flake.nix ]; then
+        echo "records: no flake.nix at the repository root $root. Run this from a Threnos project." >&2
+        exit 1
+      fi
+      git ls-files --others --exclude-standard | while read -r file; do
+        echo "warning: $file is untracked, so nix flake check cannot see it until it is staged" >&2
+      done
+      exec ${recordsPython pkgs}/bin/python ${../tools/records}/check.py ${flags} "$@" .
+    '';
+  };
+
   mkChecks = { pkgs, src, resolved, tree, recipes }: {
     threnos-records = pkgs.runCommand "threnos-records" { } ''
       ${recordsPython pkgs}/bin/python ${../tools/records}/check.py ${src}
@@ -350,11 +369,15 @@ let
         type = "app";
         program = lib.getExe (mkApprove pkgs);
       };
+      apps.records = {
+        type = "app";
+        program = lib.getExe (mkRecords pkgs "");
+      };
       packages = assert lib.assertMsg (!(packages ? threnos-tree)) "packages.threnos-tree is reserved for the Threnos sync tree";
         packages // { threnos-tree = tree; };
       checks = mkChecks { inherit pkgs src resolved tree recipes; };
     };
 in
 {
-  inherit resolve mkTree mkSync mkApprove mkChecks mkProject devPackages recordsPython markdownPython registry;
+  inherit resolve mkTree mkSync mkApprove mkRecords mkChecks mkProject devPackages recordsPython markdownPython registry;
 }

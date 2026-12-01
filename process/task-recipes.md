@@ -20,7 +20,10 @@ and prints its result on standard output and its diagnostics on standard error.
 ## What each recipe must do
 
 **`check`.** It is what a person runs before a commit and what CI runs on every pull request. A check that is not in
-`check` does not gate a merge.
+`check` does not gate a merge. It runs `nix run .#records` first, then `nix flake check`. The records app checks the
+decision records, principles, and approvals on the working tree, so a new file fails before it is staged. It also warns
+about untracked files, which `nix flake check` cannot see. See
+[ADR 0180](../docs/decisions/0180-the-records-check-runs-on-the-working-tree.md).
 
 **`mutate`.** It never leaves a change in the working tree, so it can run beside `check`. Survivors and a low score are
 reported, not failures. A floor belongs to `mutate-report`. A survivor in the component's accepted list is skipped, as
