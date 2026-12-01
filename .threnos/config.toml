@@ -1,0 +1,4 @@
+# Threnos's own settings. Threnos is not a project, so only the records check reads this file.
+# Agents approve Threnos's own decision records while the method is in early development.
+[approvals]
+decisions = ["agent", "person"]
