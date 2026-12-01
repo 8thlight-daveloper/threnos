@@ -54,7 +54,8 @@
         in
         {
           scaffold-resolves = pkgs.writeText "scaffold-resolves" (builtins.toJSON resolved);
-          records-tests = pkgs.runCommand "records-tests" { } ''
+          records-tests = pkgs.runCommand "records-tests" { nativeBuildInputs = [ pkgs.git ]; } ''
+            export HOME=$TMPDIR
             cd ${./tools/records}
             ${threnos.recordsPython pkgs}/bin/python -B -m unittest
             touch $out

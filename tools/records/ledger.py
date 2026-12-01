@@ -25,6 +25,7 @@ PARTY_FIELDS = {"kind", "name", "harness", "session"}
 IGNORED_FILES = {".DS_Store"}
 IGNORED_FOLDERS = {"__pycache__"}
 COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
+DEFAULT_TIGHTENING = ["agent", "person"]
 
 
 def digest(path):
@@ -110,7 +111,14 @@ def independence_problems(label, entry, mode):
     return []
 
 
-def entry_problems(entry, known, approvers, mode):
+def tightens(entry, approvers, tightening):
+    """True when an agent approves contracts under the tightening list, not the gate's own list. See ADR 0160."""
+    approver = entry.get("approver")
+    kind = approver.get("kind") if isinstance(approver, dict) else None
+    return entry.get("gate") == "contracts" and kind == "agent" and kind not in approvers and kind in tightening
+
+
+def entry_problems(entry, known, approvers, mode, tightening=()):
     """Return the problems in one entry. known maps each gate to the units that exist for it."""
     gate, unit = entry.get("gate"), entry.get("unit")
     label = f"{LEDGER}: {gate} {unit}"
@@ -125,7 +133,10 @@ def entry_problems(entry, known, approvers, mode):
     if not isinstance(entry.get("date"), datetime.date):
         problems.append(f"{label}: date must be a date, such as 2026-01-31")
     kind = (entry.get("approver") or {}).get("kind") if isinstance(entry.get("approver"), dict) else None
-    if kind in KINDS and kind not in approvers:
+    if tightens(entry, approvers, tightening):
+        if not entry.get("note"):
+            problems.append(f"{label}: a tightening approval needs a note that says how many cases and their source")
+    elif kind in KINDS and kind not in approvers:
         problems.append(f"{label}: approver {kind} is not in approvals.{gate} {approvers}")
     if gate == "build":
         if not isinstance(unit, str) or not COMMIT.match(unit):
@@ -160,7 +171,7 @@ def ledger_problems(root, config, architecture):
             continue
         gate, unit = entry.get("gate"), entry.get("unit")
         approvers = table.get(gate, ["person"])
-        problems += entry_problems(entry, known, approvers, mode)
+        problems += entry_problems(entry, known, approvers, mode, table.get("tightening", DEFAULT_TIGHTENING))
         if (gate, unit) in seen:
             problems.append(f"{LEDGER}: {gate} {unit} has more than one entry")
         seen[(gate, unit)] = entry

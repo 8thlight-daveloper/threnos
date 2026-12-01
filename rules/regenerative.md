@@ -86,13 +86,20 @@ exceptions. Spell words out or use a common short form such as `config`. Do not 
   declares in `contract-tests/runner/<noun>/<role>/`. Run the suite. Open the suite and the fixtures only to debug a
   failure.
 - When you find that a contract conflicts with another document, is incomplete, or looks wrong, stop and report it. Do
-  not edit the contract unless a person authorizes that specific change.
+  not edit the contract unless a person authorizes that specific change, or the change only adds cases as the next rule
+  allows.
+- When `approvals.tightening` lists `agent`, which is the default, you may add whole cases to a contract's fixtures
+  without asking, when an accepted record or the contract's text states the rule each case checks. Cite that source in
+  each case. Never do it for a component you build. Change nothing else in the contract, and stop for any escalation.
+  Leave the cases uncommitted and ask a session that did not add them to review them. That reviewer approves with
+  `nix run .#approve -- contracts <unit> --approver <reviewer> --author <you> --note "<how many cases, and their source>"`.
+  Never approve cases you added. The tool refuses unless the change only adds cases. See ADR 0160.
 - When building a component, first run its contract tests against a stub and confirm that every test that exercises the
   output fails. Tests of properties, such as determinism, may pass against a stub that returns nothing.
 - Read `rules.mutation_cadence` in `.threnos/config.toml`. When it is `nightly`, mutation runs in CI. Read the latest
   result for the component and report surviving mutants as contract gaps. Run `just mutate <component>` only when a
   person asks. When it is `local`, run `just mutate <component>` after the contract tests pass and report surviving
-  mutants as contract gaps. Under either cadence, do not edit the contract.
+  mutants as contract gaps. Under either cadence, do not edit the contract during a build.
 - A survivor listed in `tools/mutation/accepted/<component>.txt` is skipped. Never add a line to that list. A person
   adds one after checking the reason.
 - When asked to draft a contract, write all four parts, cite the source of each fixture, list plausible wrong
@@ -120,9 +127,10 @@ changes after its approval fails the records check until a new approval covers i
   terminal runs `approve` without `--approver` and confirms under the name they set. Without a terminal the tool
   refuses, and you must not work around that.
 - Approve a gate only when `approvals.<gate>` in `.threnos/config.toml`, or in `.threnos/local.toml` for this person,
-  lists `agent`. Otherwise stop and ask a person. When it lists `agent`, do not stop to ask a person. Get a review from
-  a session that did not write the unit, using `.agents/skills/independent-approval-review/SKILL.md`, and approve only
-  when it leaves no finding it cannot answer.
+  lists `agent`, or for a contract change that only adds cases, when `approvals.tightening` lists `agent`. Otherwise
+  stop and ask a person. When it lists `agent`, do not stop to ask a person. Get a review from a session that did not
+  write the unit, using `.agents/skills/independent-approval-review/SKILL.md`, and approve only when it leaves no
+  finding it cannot answer.
 - Stop and ask a person for a case in `approvals.escalations` in `.threnos/config.toml`, whatever a gate lists. It adds
   to the cases below and removes none of them.
 - When `approvals.independence_model` is `"differ"`, name your `model` in the approver identity, and never approve work

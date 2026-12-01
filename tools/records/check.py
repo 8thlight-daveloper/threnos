@@ -47,7 +47,7 @@ GATES = ["principles", "decisions"] + ledger.LEDGER_GATES
 GATED_STATUSES = ["accepted", "superseded"]
 UNRECORDED = "approval is unrecorded"
 DEFAULT_APPROVERS = ["person"]
-NOT_GATES = {"independence", "escalations"}
+NOT_GATES = {"independence", "escalations", "tightening"}
 USER_SETTINGS = {"approvals", "identity"}
 GLOBAL_SETTINGS = {"identity"}
 RECORD_FILE = re.compile(r"^(\d{4})-.+\.md$")
@@ -297,6 +297,9 @@ def approvals_problems(settings, label, user_layer=False):
                 problems.append(f"{label}: approvals.escalations is project-only. Set it in .threnos/config.toml")
             else:
                 problems += escalations_problems(who, label)
+        elif gate == "tightening":
+            if not isinstance(who, list) or not who or any(each not in APPROVERS for each in who):
+                problems.append(f"{label}: approvals.tightening must be a non-empty list of {' or '.join(APPROVERS)}")
         elif gate == "independence":
             if who not in ledger.INDEPENDENCE:
                 problems.append(f"{label}: approvals.independence must be {' or '.join(ledger.INDEPENDENCE)}")

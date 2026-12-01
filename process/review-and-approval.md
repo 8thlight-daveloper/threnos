@@ -27,6 +27,11 @@ The default is `person`. The gates are `principles`, `decisions`, `contracts`, `
 and `build`. [ADR 0080](../docs/decisions/0080-approval-gates-are-settings.md) and
 [ADR 0110](../docs/decisions/0110-core-approval-gates-and-the-approvals-ledger.md) give the reasons.
 
+`tightening` under `[approvals]` is not a gate. It lists who may approve a contract change that only adds whole cases to
+the fixtures, even when `contracts` lists only `person`. Its default is `["agent", "person"]`. The `approve` tool
+refuses a tightening approval unless the change only adds cases, starts from approved content, and has a `--note` and an
+`--author`. See [ADR 0160](../docs/decisions/0160-an-agent-may-add-cases-to-a-contract-when-the-project-allows-it.md).
+
 Decision records are the `decisions` gate. A record carries its own `approval`, and an agent approval adds `approver`
 and `author` with a harness and session each. They stay out of the ledger, because they change after approval for links
 and supersession, so an edit to an accepted record is seen in review. See

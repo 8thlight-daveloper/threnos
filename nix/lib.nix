@@ -55,7 +55,8 @@ let
         && lib.take (builtins.length principlesParts) reference != principlesParts
         && lib.take 2 principlesParts != reference;
       approvals = manifest.approvals or { };
-      notGates = [ "independence" "escalations" ];
+      notGates = [ "independence" "escalations" "tightening" ];
+      tighteningList = approvals.tightening or [ "agent" "person" ];
       badGates = builtins.filter (gate: !(builtins.elem gate notGates) && !(builtins.elem gate gates)) (builtins.attrNames approvals);
       badApprovers = builtins.filter
         (gate: let who = approvals.${gate}; in !(builtins.isList who && who != [ ] && builtins.all (each: builtins.elem each approvers) who))
@@ -80,6 +81,8 @@ let
     assert lib.assertMsg (badGates == [ ]) "approvals names gates that do not exist: ${toString badGates}. Gates: ${toString gates}";
     assert lib.assertMsg (badApprovers == [ ]) "approvals.${toString badApprovers} must be a non-empty list of person or agent";
     assert lib.assertMsg (builtins.elem independence [ "session" "harness" ]) "approvals.independence must be session or harness";
+    assert lib.assertMsg (builtins.isList tighteningList && tighteningList != [ ] && builtins.all (each: builtins.elem each approvers) tighteningList)
+      "approvals.tightening must be a non-empty list of person or agent";
     assert lib.assertMsg
       (builtins.isList escalations && builtins.all (each: builtins.isString each && builtins.match "[[:space:]]*" each == null) escalations)
       "approvals.escalations must be a list of non-empty strings";

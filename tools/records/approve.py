@@ -27,6 +27,7 @@ import yaml
 
 import check
 import ledger
+import tightening
 
 HEADER = "# Managed by approve.py. Each entry records one approval of one unit, with a hash of its content.\n"
 
@@ -161,15 +162,27 @@ def main(args, terminal=is_terminal, ask=input):
         entry["note"] = given.note
 
     mine = effective(config, local)
-    problems = ledger.entry_problems(entry, known, mine["approvals"].get(given.gate, check.DEFAULT_APPROVERS), mine["approvals"].get("independence", "session"))
+    allowed = mine["approvals"].get(given.gate, check.DEFAULT_APPROVERS)
+    loosest = mine["approvals"].get("tightening", ledger.DEFAULT_TIGHTENING)
+    path = root / ledger.LEDGER
+    if ledger.tightens(entry, allowed, loosest):
+        if not given.note or not given.author:
+            print("a tightening approval needs --note (how many cases, and their source) and --author (who added them)", file=sys.stderr)
+            return 1
+        approved = next((each.get("hash") for each in read_entries(path) if (each.get("gate"), each.get("unit")) == ("contracts", unit)), None)
+        found = tightening.problems(root, architecture, unit, approved)
+        if found:
+            print("not a tightening change, so approvals.contracts must list the approver:\n  " + "\n  ".join(found), file=sys.stderr)
+            return 1
+    problems = ledger.entry_problems(entry, known, allowed, mine["approvals"].get("independence", "session"), loosest)
     if problems:
         print("not written:\n  " + "\n  ".join(problems), file=sys.stderr)
         return 1
-    theirs = ledger.entry_problems(entry, known, (config.get("approvals") or {}).get(given.gate, check.DEFAULT_APPROVERS), (config.get("approvals") or {}).get("independence", "session"))
+    table = config.get("approvals") or {}
+    theirs = ledger.entry_problems(entry, known, table.get(given.gate, check.DEFAULT_APPROVERS), table.get("independence", "session"), table.get("tightening", ledger.DEFAULT_TIGHTENING))
     if theirs:
         print("warning: the project's own settings reject this entry, so CI will fail until a person ratifies it:\n  " + "\n  ".join(theirs), file=sys.stderr)
 
-    path = root / ledger.LEDGER
     existing = read_entries(path)
     kept = [each for each in existing if (each.get("gate"), each.get("unit")) != (entry["gate"], entry["unit"])]
     entries = sorted(kept + [entry], key=lambda each: (ledger.LEDGER_GATES.index(each["gate"]), str(each["unit"])))

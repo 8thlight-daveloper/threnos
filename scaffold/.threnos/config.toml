@@ -27,6 +27,9 @@ mutation_cadence = "nightly"
 # contracts = ["person", "agent"]
 # independence = "session"
 # escalations = ["A push to a remote.", "A new dependency."]
+# tightening lets an agent approve a contract change that only adds fixture cases, even when contracts lists only
+# person. The default is ["agent", "person"]. Set ["person"] to have a person approve every contract change.
+# tightening = ["person"]
 
 # Where the principles files live. Every .md file directly in the folder is a principles file. The default is
 # docs/principles. It is project-only.

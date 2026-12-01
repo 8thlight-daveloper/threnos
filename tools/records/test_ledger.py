@@ -450,3 +450,47 @@ class SplitContractUnit(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TighteningApproval(unittest.TestCase):
+    AGENT = ("--approver", "agent:claude-code:bbb", "--author", "agent:claude-code:aaa")
+    run_approve = Approve.run_approve
+    read = Approve.read
+
+    def setUp(self):
+        Approve.setUp(self)
+        import subprocess
+        self.assertEqual(self.run_approve("contracts", UNIT, "--approver", "person:Dana"), 0)
+        for command in (["init", "-q"], ["add", "."], ["-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-qm", "base"]):
+            subprocess.run(["git", *command], cwd=self.root, check=True)
+
+    def add_case(self):
+        write(self.root, {"contracts/fixtures/plan/decoder/cases.json": '[{"name": "one", "source": "0010"}]\n'})
+
+    def test_an_agent_approves_an_added_case_by_default(self):
+        self.add_case()
+        self.assertEqual(self.run_approve("contracts", UNIT, *self.AGENT, "--note", "One case, from 0010."), 0)
+        self.assertEqual(self.read()[0]["approver"]["kind"], "agent")
+        problems = ledger.ledger_problems(self.root, {}, {"components": [{"name": "plan/decoder"}], "model": "model"})
+        self.assertFalse(any("contracts" in each for each in problems), problems)
+
+    def test_a_tightening_approval_needs_a_note_and_an_author(self):
+        self.add_case()
+        self.assertEqual(self.run_approve("contracts", UNIT, "--approver", "agent:claude-code:bbb", "--note", "One case."), 1)
+        self.assertEqual(self.run_approve("contracts", UNIT, *self.AGENT), 1)
+
+    def test_a_change_outside_the_fixtures_is_refused(self):
+        write(self.root, {f"{UNIT}/contract.md": "Decodes, except on Sundays.\n"})
+        self.assertEqual(self.run_approve("contracts", UNIT, *self.AGENT, "--note", "None."), 1)
+
+    def test_a_project_can_require_a_person(self):
+        self.add_case()
+        code = self.run_approve("contracts", UNIT, *self.AGENT, "--note", "One case.", config='[approvals]\ntightening = ["person"]\n')
+        self.assertEqual(code, 1)
+
+    def test_the_records_check_wants_a_note_on_a_tightening_entry(self):
+        found = entry(self.root, "contracts", UNIT, approver=REVIEWER, author=AUTHOR)
+        problems = ledger.entry_problems(found, {"contracts": [UNIT]}, ["person"], "session", ledger.DEFAULT_TIGHTENING)
+        self.assertTrue(any("needs a note" in each for each in problems), problems)
+        problems = ledger.entry_problems({**found, "note": "One case."}, {"contracts": [UNIT]}, ["person"], "session", ledger.DEFAULT_TIGHTENING)
+        self.assertEqual(problems, [])

@@ -3,6 +3,7 @@ category: regenerative-process
 status: accepted
 approval: person
 builds-on: ['0040', '0080', '0110', '0120']
+partly-superseded-by: ['0160']
 note: Makes the cases that go to a person a list a project can extend. Adds a review procedure for an agent that approves, and a model axis to independence.
 ---
 
