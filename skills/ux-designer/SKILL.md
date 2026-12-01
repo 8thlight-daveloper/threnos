@@ -10,9 +10,9 @@ correctly. Check accessibility throughout the design so people who use assistive
 
 ## Project principles
 
-If the project has an interface principles document, read it first. Judge screens against it and cite its rules by name.
-Propose changes to it as suggestions for a person to approve; never edit the standard you judge against. Screen specs
-apply its rules and link to them, so do not restate a rule in a screen spec.
+If the project has an interface principles file in `docs/principles/`, read it first. Judge screens against it and cite
+its rules by name. Propose changes to it as suggestions for a person to approve; never edit the standard you judge
+against. Screen specs apply its rules and link to them, so do not restate a rule in a screen spec.
 
 ## Intent
 

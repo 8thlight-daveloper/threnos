@@ -82,10 +82,10 @@ since the rules and the project's own ADRs hold what an agent needs.
    it.
 1. Choose skills in `.threnos/config.toml`: `on`, `off`, or `ejected`. See [skills/README.md](skills/README.md). Without
    Nix, copy the files by hand as that file describes.
-1. Write the project's first records and files: the product principles file `docs/reference/product-principles.md`, from
-   the seeded skeleton `docs/reference/templates/product-principles.md` ([source](templates/product-principles.md)), and
-   the stack and architecture choices that are the project's own. Copy the
-   [record schema](templates/decision-record-front-matter.md) to `docs/reference/`. The method ADRs in
+1. Write the project's first records and files: the product principles file `docs/principles/product-principles.md`,
+   from the seeded skeleton `docs/reference/templates/product-principles.md`
+   ([source](templates/product-principles.md)), and the stack and architecture choices that are the project's own. Copy
+   the [record schema](templates/decision-record-front-matter.md) to `docs/reference/`. The method ADRs in
    [docs/decisions/](docs/decisions/) are Threnos's own and are not copied. A project's rules file carries what an agent
    needs from them.
 1. Pick a language mapping from [languages/](languages/README.md), and record it in the project's stack docs. Follow the

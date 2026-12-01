@@ -14,11 +14,12 @@ are not rewritten.
 ## First file
 
 Write the product principles first. They are a file, not a record: copy `docs/reference/templates/product-principles.md`
-to `docs/reference/product-principles.md`. The behavior judge skill reads it to decide open product questions, and it
-stops when the project has none. Each principle lists the records it comes from. When a new behavior record adds or
-sharpens a principle, edit the file and cite the record. A behavior record that adds no principle says `principle: none`
-in its front matter. A person writes the first version before the first mutation survivor review. Who may approve later
-edits is the `principles` setting under `[approvals]` in `.threnos/config.toml`.
+to `docs/principles/product-principles.md`. The behavior judge skill reads it to decide open product questions, and it
+stops when the project has none. Other kinds of principle, such as coding or interface principles, go in their own files
+in the same folder. Each principle lists the records it comes from. When a new behavior record adds or sharpens a
+principle, edit the file and cite the record. A behavior record that adds no principle says `principle: none` in its
+front matter. A person writes the first version before the first mutation survivor review. Who may approve later edits
+is the `principles` setting under `[approvals]` in `.threnos/config.toml`.
 
 ## Not here
 

@@ -18,8 +18,8 @@ folder, such as `.claude/skills/<name>`, links to the matching shared skill. Edi
 `CLAUDE.md` imports `AGENTS.md` and this file.
 
 Use the behavior judge for open product behavior choices in the assigned task. Its bounded authority is in the skill,
-and its principles are in the project's product principles file. It does not waive the human approval or independent
-authorship rules below.
+and its principles are in the project's product principles file in `docs/principles/`. It does not waive the human
+approval or independent authorship rules below.
 
 <!-- repository-context:start -->
 
@@ -44,11 +44,12 @@ contract or skip checks.
 | -------------------- | ------------------------------------------------------------------- | ---------------------------------------- |
 | `docs/decisions/`    | ADRs: what we chose and why                                         | Slowest. A new ADR supersedes an old one |
 | `docs/reference/`    | Exact definitions of formats, with worked examples                  | Changes with the format                  |
+| `docs/principles/`   | Principles files, one per kind of judgment                          | Edited in place, with approval           |
 | `docs/architecture/` | Views of the current system: components, data flow, sequences       | Changes as components change             |
 | `docs/stack/`        | Language and tooling, one file per topic, including the code layout | Fastest                                  |
 
-Docs in `architecture/`, `reference/`, and `stack/` are named for their topic, with no numbers. Only ADRs are numbered.
-A project may add folders in `AGENTS.md`.
+Docs in `architecture/`, `reference/`, `principles/`, and `stack/` are named for their topic, with no numbers. Only ADRs
+are numbered. A project may add folders in `AGENTS.md`.
 
 ## Where decisions go
 

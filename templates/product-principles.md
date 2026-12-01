@@ -5,7 +5,7 @@ reviewed: <YYYY-MM-DD>
 
 # Product principles
 
-<!-- Goes to docs/reference/product-principles.md and is edited in place. The behavior judge skill reads it and not the records. A person writes the first version before the first survivor review. The delegated authority is in the behavior judge skill. approval says who last approved a change, and reviewed is the date of the last full review. -->
+<!-- Goes to docs/principles/product-principles.md and is edited in place. The behavior judge skill reads it and not the records. A person writes the first version before the first survivor review. The delegated authority is in the behavior judge skill. approval says who last approved a change, and reviewed is the date of the last full review. -->
 
 ## Context
 

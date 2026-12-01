@@ -8,11 +8,12 @@ Write the principles down and give a skill bounded authority to apply them.
 
 ## A principles document
 
-One file holds the project's principles for a kind of judgment. It is edited in place, so the judge reads one file and
-does not gather every record that sharpened a principle. The records stay the source of truth for what was decided and
-why. Each principle has a short label, such as P4, so a decision can cite it, and lists the records it comes from. The
-records check fails when a listed record is missing or superseded, and when an accepted behavior record is neither cited
-nor marked `principle: none`.
+A folder, `docs/principles/`, holds the project's principles, one file for each kind of judgment. Each file is edited in
+place, so the judge reads one file and does not gather every record that sharpened a principle. The records stay the
+source of truth for what was decided and why. Each principle has a short label, such as P4 or C1, unique across the
+folder, so a decision can cite it, and lists the records it comes from. The records check fails when a listed record is
+missing or superseded, and when an accepted behavior record is neither cited nor marked `principle: none`. A citation
+from any file in the folder counts.
 
 A good principle:
 
@@ -25,7 +26,8 @@ Principles are not points in a score. Privacy, correctness, ownership, and expli
 general principle never silently overrides a specific accepted decision.
 
 [ADR 0040](../docs/decisions/0040-behavior-judgment.md) holds the authority rules, and
-[ADR 0090](../docs/decisions/0090-product-principles-live-in-a-file.md) says why the principles are a file.
+[ADR 0090](../docs/decisions/0090-product-principles-live-in-a-file.md) and
+[ADR 0161](../docs/decisions/0161-principles-live-in-a-folder.md) say why the principles are files in a folder.
 [templates/product-principles.md](../templates/product-principles.md) is a starting file for the principles, which each
 project writes itself.
 
@@ -51,7 +53,7 @@ implemented.
 ## A judge never edits its own standard
 
 The judge reads the principles. It does not expand its own authority or mark its own judgment as a person's approval. A
-person changes the principles file, unless the project lists `agent` under `principles` in `[approvals]`
+person changes a principles file, unless the project lists `agent` under `principles` in `[approvals]`
 ([ADR 0080](../docs/decisions/0080-approval-gates-are-settings.md)). Then the judge may edit it, and records
 `approval: agent` in the file. The project's own list decides what merges, so a person who works hands-off with their
 own `.threnos/local.toml` still has the agent's edits ratified in review. The same holds for any skill that judges
@@ -59,10 +61,10 @@ against a document.
 
 ## More than one kind of principle
 
-onboard-kit is adding a second principles document for its interface: how the program shows things, as opposed to what
-it may do to data. It covers focus and emphasis, colour that never carries meaning alone, keys, and previews before
-destructive actions. The [ux-designer skill](../skills/ux-designer/SKILL.md) is to propose changes to it and judge
-screens against it, and a person approves changes.
+onboard-kit is adding a second principles file for its interface, in the same folder: how the program shows things, as
+opposed to what it may do to data. It covers focus and emphasis, colour that never carries meaning alone, keys, and
+previews before destructive actions. The [ux-designer skill](../skills/ux-designer/SKILL.md) is to propose changes to it
+and judge screens against it, and a person approves changes.
 
 Keep each rule in one home. A behavior rule ("side effects on other data are computed before commit") belongs in the
 behavior principles. Its presentation ("show a dry run, confirm with a deliberate key") belongs in the interface

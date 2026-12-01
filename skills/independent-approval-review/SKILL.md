@@ -20,7 +20,7 @@ session is the author's, stop and say so.
 
 Work from what the gate stores, not from the author's account of it:
 
-- **Read:** the artifact as it stands now, and the records it depends on. Those are the product principles, the accepted
+- **Read:** the artifact as it stands now, and the records it depends on. Those are the principles files, the accepted
   decisions it cites, and the contracts or scenarios on either side of it.
 - **Do not read:** the author's summary, rationale, chat, or a message that says the work is ready. If a fact is only in
   that account, it is not in the records, and that is a finding.

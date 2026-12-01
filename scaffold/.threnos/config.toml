@@ -28,6 +28,11 @@ mutation_cadence = "nightly"
 # independence = "session"
 # escalations = ["A push to a remote.", "A new dependency."]
 
+# Where the principles files live. Every .md file directly in the folder is a principles file. The default is
+# docs/principles. It is project-only.
+# [paths]
+# principles = "docs/principles"
+
 # Seeds are written once and recorded in .threnos/seeded. To keep one out from the first sync, list its path.
 # [seeds]
 # skip = ["docs/stack/osv-scanner.md"]

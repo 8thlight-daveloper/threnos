@@ -25,7 +25,7 @@ partly-supersedes: ['0340', '0350']
 | `approver`, `author`                        | With `approval: agent`  | `{kind: person, name}` or `{kind: agent, harness, session, model}`. `model` is optional. The approver's kind matches `approval`. An agent approver's session must differ from the author's |
 | `note`                                      | No                      | One sentence that limits the status, such as "Accepted for experimental use."                                                                                                              |
 | `affects`                                   | Behavior and ux records | Component ids from `architecture.yaml`. Optional on `architecture`. Not allowed on process records, and never `all`                                                                        |
-| `principle`                                 | No                      | `none` only, on a `behavior` record, when no principle in `docs/reference/product-principles.md` should cite it. Without the file, the field is unused                                     |
+| `principle`                                 | No                      | `none` only, on a `behavior` record, when no principle in the project's principles folder should cite it. Without a principles file, the field is unused                                   |
 | `builds-on`                                 | No                      | Record numbers this one depends on, as quoted four-digit strings                                                                                                                           |
 | `supersedes`, `superseded-by`               | No                      | Whole replacement, in both directions                                                                                                                                                      |
 | `partly-supersedes`, `partly-superseded-by` | No                      | Replacement of one part, in both directions                                                                                                                                                |
@@ -86,13 +86,21 @@ default list is `["person"]`:
 `unrecorded` passes and counts as no approval. The check prints how many accepted records are `unrecorded`. It reads the
 project file and never `.threnos/local.toml`.
 
-When the project has `docs/reference/product-principles.md`, the check also reads it. The file starts with `approval`
-(`person` or `agent`) and `reviewed` (a date). Each `### P` heading ends with a `Records:` line of four-digit numbers,
-or `none`. It reports:
+When the project has principles files, the check also reads them. They live in `docs/principles/`, or in the folder
+named by `principles` under `[paths]` in `.threnos/config.toml`. Every `.md` file directly in the folder is a principles
+file. Each file starts with `approval` (`person` or `agent`) and `reviewed` (a date). Each principle heading is
+`### <label>. <title>` under `## Principles`, where the label is capital letters and a number, such as `P1` or `C1`.
+Each principle ends with a `Records:` line of four-digit numbers, or `none`. A missing or empty folder at the default
+path passes. It reports:
 
 - a cited record that is missing, superseded, or withdrawn;
 - a principle with no `Records:` line;
-- an accepted `behavior` record that no principle cites and that does not say `principle: none`;
+- a file with no `## Principles` heading;
+- a `###` heading under `## Principles` that is not `### <label>. <title>`;
+- a label used twice, in one file or in two;
+- a `docs/reference/*-principles.md` file, which belongs in the folder;
+- a configured `principles` folder that is missing or is not a folder;
+- an accepted `behavior` record that no principle in any file cites and that does not say `principle: none`;
 - an `approval` that is not in the project's `approvals.principles` list in `.threnos/config.toml`, which defaults to
   `["person"]`. The check reads the project file and never `.threnos/local.toml`, so it judges the way CI does. A person
   ratifies an agent's edit by reading it and setting `approval: person`.

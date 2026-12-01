@@ -194,14 +194,14 @@ class RecordChecks(unittest.TestCase):
 BEHAVIOR = "category: behavior\nstatus: accepted\napproval: person\naffects: [tui]\n"
 
 
-def principles(records="0010", approval="person", reviewed="2026-11-10"):
+def principles(records="0010", approval="person", reviewed="2026-11-10", label="P1"):
     return (
         f"---\napproval: {approval}\nreviewed: {reviewed}\n---\n\n# Product principles\n\n## Principles\n\n"
-        f"### P1. Ground claims\n\nPrefer cited facts.\n\nRecords: {records}\n"
+        f"### {label}. Ground claims\n\nPrefer cited facts.\n\nRecords: {records}\n"
     )
 
 
-PRINCIPLES_PATH = "docs/reference/product-principles.md"
+PRINCIPLES_PATH = "docs/principles/product-principles.md"
 
 
 class ApprovalSettings(unittest.TestCase):
@@ -356,6 +356,110 @@ class PrincipleFile(unittest.TestCase):
         files = self.decisions({PRINCIPLES_PATH: principles(approval="agent")})
         self.assertProblem(self.run_files(files), "A person ratifies it")
         self.assertEqual(self.run_files(files, config='[approvals]\nprinciples = ["person", "agent"]\n'), [])
+
+    def test_every_file_in_the_folder_is_checked(self):
+        files = self.decisions({
+            PRINCIPLES_PATH: principles(),
+            "docs/principles/coding-principles.md": principles(records="0099", label="C1"),
+        })
+        self.assertProblem(self.run_files(files), "docs/principles/coding-principles.md: C1 cites 0099, which is not a record")
+
+    def test_files_that_are_not_markdown_and_subfolders_are_ignored(self):
+        files = self.decisions({
+            PRINCIPLES_PATH: principles(),
+            "docs/principles/.gitkeep": "",
+            "docs/principles/notes/draft.md": "no front matter\n",
+        })
+        self.assertEqual(self.run_files(files), [])
+
+    def test_a_markdown_file_without_front_matter_fails(self):
+        files = self.decisions({PRINCIPLES_PATH: principles(), "docs/principles/README.md": "# About\n"})
+        self.assertProblem(self.run_files(files), "docs/principles/README.md: no front matter")
+
+    def test_a_citation_from_any_file_counts(self):
+        files = self.decisions({
+            "docs/decisions/0020-second.md": record("0020", BEHAVIOR),
+            PRINCIPLES_PATH: principles(),
+            "docs/principles/coding-principles.md": principles(records="0020", label="C1"),
+        })
+        self.assertEqual(self.run_files(files), [])
+
+    def test_a_label_is_unique_across_the_folder(self):
+        files = self.decisions({
+            PRINCIPLES_PATH: principles(),
+            "docs/principles/design-principles.md": principles(),
+        })
+        self.assertProblem(self.run_files(files), "label P1 is used also in docs/principles/design-principles.md")
+        twice = principles() + "\n### P1. Again\n\nRecords: none\n"
+        self.assertProblem(self.run_files(self.decisions({PRINCIPLES_PATH: twice})), "label P1 is used twice in this file")
+
+    def test_a_heading_under_principles_must_be_a_label(self):
+        text = principles().replace("### P1. Ground claims", "### P1 Ground claims")
+        self.assertProblem(self.run_files(self.decisions({PRINCIPLES_PATH: text})), "is not a principle heading")
+
+    def test_headings_outside_the_principles_section_are_not_principles(self):
+        text = principles() + "\n## Known tensions\n\n### Speed against care\n\nEscalate.\n"
+        self.assertEqual(self.run_files(self.decisions({PRINCIPLES_PATH: text})), [])
+
+    def test_a_file_needs_a_principles_section(self):
+        text = principles().replace("## Principles", "## Principle")
+        self.assertProblem(self.run_files(self.decisions({PRINCIPLES_PATH: text})), "no ## Principles section")
+
+    def test_the_old_location_fails(self):
+        for name in ("product-principles.md", "coding-principles.md"):
+            files = self.decisions({f"docs/reference/{name}": principles()})
+            self.assertProblem(self.run_files(files), f"docs/reference/{name}: principles files live in docs/principles/")
+
+    def test_the_seeded_skeleton_does_not_trip_the_old_location(self):
+        files = self.decisions({"docs/reference/templates/product-principles.md": "# Skeleton\n"})
+        self.assertEqual(self.run_files(files), [])
+
+    def test_a_configured_folder_is_read(self):
+        files = self.decisions({"docs/rules/product-principles.md": principles(records="0099")})
+        problems = self.run_files(files, config='[paths]\nprinciples = "docs/rules"\n')
+        self.assertProblem(problems, "docs/rules/product-principles.md: P1 cites 0099")
+
+    def test_a_configured_folder_must_exist(self):
+        problems = self.run_files(self.decisions(), config='[paths]\nprinciples = "docs/principle"\n')
+        self.assertProblem(problems, "paths.principles names docs/principle, which is not a folder")
+
+
+class PathSettings(unittest.TestCase):
+    def problems(self, config):
+        with tempfile.TemporaryDirectory() as root:
+            base = Path(root) / ".threnos"
+            base.mkdir()
+            (base / "config.toml").write_text(config)
+            return check.settings_problems(Path(root))[0]
+
+    def test_a_relative_folder_passes(self):
+        self.assertEqual(self.problems('[paths]\nprinciples = "docs/rules"\n'), [])
+
+    def test_bad_values_are_reported(self):
+        for value, fragment in (
+            ('"/etc/rules"', "relative to the project root"),
+            ('"../rules"', "relative to the project root"),
+            ('""', "must be a folder"),
+            ("3", "must be a folder"),
+            ('"docs/reference"', "may not be docs/reference"),
+            ('"docs/reference/templates"', "may not be docs/reference"),
+            ('"docs"', "may not be docs/reference"),
+            ('"."', "may not be docs/reference"),
+        ):
+            problems = self.problems(f"[paths]\nprinciples = {value}\n")
+            self.assertTrue(any(fragment in each for each in problems), f"{value}: {fragment!r} not in {problems}")
+
+    def test_an_unknown_key_is_reported(self):
+        self.assertTrue(any("paths.decisions is not a path setting" in each for each in self.problems('[paths]\ndecisions = "x"\n')))
+
+    def test_paths_are_project_only(self):
+        with tempfile.TemporaryDirectory() as root:
+            base = Path(root) / ".threnos"
+            base.mkdir()
+            (base / "config.toml").write_text("")
+            (base / "local.toml").write_text('[paths]\nprinciples = "docs/rules"\n')
+            problems = check.settings_problems(Path(root))[0]
+        self.assertTrue(any("paths is project-only" in each for each in problems), problems)
 
 
 OPERATIONS = "category: operations\nstatus: accepted\n"

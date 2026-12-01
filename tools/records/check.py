@@ -13,7 +13,7 @@ import os
 import re
 import sys
 import tomllib
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import yaml
 
@@ -37,8 +37,11 @@ REVERSE = {
     "partly-supersedes": "partly-superseded-by",
     "partly-superseded-by": "partly-supersedes",
 }
-PRINCIPLES = "docs/reference/product-principles.md"
+PRINCIPLES = "docs/principles"
+OLD_PRINCIPLES = "docs/reference"
 PRINCIPLES_FIELDS = {"approval", "reviewed"}
+PATHS = {"principles"}
+LABELED = re.compile(r"^### ([A-Z]+\d+)\. \S")
 APPROVERS = ["person", "agent"]
 GATES = ["principles", "decisions"] + ledger.LEDGER_GATES
 GATED_STATUSES = ["accepted", "superseded"]
@@ -330,7 +333,8 @@ def settings_problems(root):
     config, config_error = load_toml(root / ".threnos" / "config.toml")
     local, local_error = load_toml(root / ".threnos" / "local.toml")
     problems = [each for each in (config_error, local_error) if each]
-    problems += approvals_problems(config, ".threnos/config.toml") + local_problems(local)
+    problems += approvals_problems(config, ".threnos/config.toml") + paths_problems(config, ".threnos/config.toml")
+    problems += local_problems(local)
     problems += global_problems(global_config_path())
     if "identity" in config:
         problems.append(".threnos/config.toml: identity is user-only. Set it in .threnos/local.toml or the global file")
@@ -348,34 +352,70 @@ def settings_problems(root):
     return problems, warnings
 
 
+def paths_problems(settings, label):
+    """Validate [paths]. Each value is a folder relative to the project root."""
+    table = settings.get("paths", {})
+    if not isinstance(table, dict):
+        return [f"{label}: paths must be a table"]
+    problems = [f"{label}: paths.{key} is not a path setting. Settings: {', '.join(sorted(PATHS))}" for key in sorted(set(table) - PATHS)]
+    if "principles" in table:
+        value = table["principles"]
+        parts = PurePosixPath(value).parts if isinstance(value, str) else ()
+        reference = PurePosixPath(OLD_PRINCIPLES).parts
+        if not isinstance(value, str) or not value.strip():
+            problems.append(f"{label}: paths.principles must be a folder, such as {PRINCIPLES}")
+        elif PurePosixPath(value).is_absolute() or ".." in parts:
+            problems.append(f"{label}: paths.principles must be relative to the project root, with no .. part")
+        elif reference[: len(parts)] == parts or parts[: len(reference)] == reference:
+            problems.append(f"{label}: paths.principles may not be {OLD_PRINCIPLES}, inside it, or a folder that contains it")
+    return problems
+
+
+def principles_folder(config):
+    """Return (folder, configured), or (None, True) when the setting is invalid."""
+    if paths_problems(config, ""):
+        return None, True
+    table = config.get("paths") or {}
+    if "principles" not in table:
+        return PRINCIPLES, False
+    return str(PurePosixPath(table["principles"])), True
+
+
 def principle_sections(body):
-    sections, current = [], None
+    """Return (sections, bad headings, whether the file has a Principles section)."""
+    sections, bad, current, inside, found = [], [], None, False, False
     for line in body.split("\n"):
-        if line.startswith("### P"):
-            current = (line, [])
-            sections.append(current)
-        elif line.startswith("## ") or line.startswith("# "):
+        if line.startswith("# ") or line.startswith("## "):
+            inside = line.rstrip() == "## Principles"
+            found = found or inside
+            current = None
+        elif line.startswith("### ") and inside:
+            match = LABELED.match(line)
+            current = (match.group(1), []) if match else None
+            if match:
+                sections.append(current)
+            else:
+                bad.append(line)
+        elif line.startswith("### "):
             current = None
         elif current is not None:
             current[1].append(line)
-    return sections
+    return sections, bad, found
 
 
-def principles_problems(root, records, config):
-    path = root / PRINCIPLES
-    if not path.is_file():
-        return []
-    name = PRINCIPLES
-    text = path.read_text()
+def principles_front_problems(name, text, config):
+    """Return (problems, body). body is None when the front matter cannot be read."""
     if not text.startswith("---\n"):
-        return [f"{name}: no front matter. It needs approval and reviewed"]
+        return [f"{name}: no front matter. It needs approval and reviewed"], None
     block, closed, body = text[4:].partition("\n---\n")
     if not closed:
-        return [f"{name}: front matter is not closed"]
+        return [f"{name}: front matter is not closed"], None
     try:
         front = yaml.safe_load(block) or {}
     except yaml.YAMLError as error:
-        return [f"{name}: front matter: {error}"]
+        return [f"{name}: front matter: {error}"], None
+    if not isinstance(front, dict):
+        return [f"{name}: front matter must be a mapping"], None
     problems = []
     unknown = sorted(set(front) - PRINCIPLES_FIELDS)
     if unknown:
@@ -391,21 +431,73 @@ def principles_problems(root, records, config):
         )
     if not isinstance(front.get("reviewed"), datetime.date):
         problems.append(f"{name}: reviewed must be a date, such as 2026-01-31")
+    return problems, body
+
+
+def principles_files(root, folder):
+    path = root / folder
+    if not path.is_dir():
+        return []
+    return sorted(
+        each for each in path.iterdir() if each.name.endswith(".md") and each.is_file() and not each.is_symlink()
+    )
+
+
+def old_principles_problems(root, folder):
+    old = root / OLD_PRINCIPLES
+    if not old.is_dir():
+        return []
+    return [
+        f"{OLD_PRINCIPLES}/{each.name}: principles files live in {folder}/. "
+        f"Move it there with git mv, and update its row in AGENTS.md"
+        for each in sorted(old.glob("*-principles.md"))
+        if each.is_file()
+    ]
+
+
+def principles_problems(root, records, config):
+    folder, configured = principles_folder(config)
+    if folder is None:
+        return []
+    problems = old_principles_problems(root, folder)
+    if configured and not (root / folder).is_dir():
+        return problems + [f".threnos/config.toml: paths.principles names {folder}, which is not a folder"]
+    files = principles_files(root, folder)
+    if not files:
+        return problems
     by_number = {one.number: one for one in records}
-    cited = set()
-    for heading, lines in principle_sections(body):
-        label = heading[4:].split(".")[0]
-        found = next((line for line in lines if line.startswith("Records:")), None)
-        if found is None:
-            problems.append(f"{name}: {label} has no Records line. List the records it comes from, or none")
+    cited, labels, complete = set(), {}, True
+    for path in files:
+        name = f"{folder}/{path.name}"
+        found, body = principles_front_problems(name, path.read_text(), config)
+        problems += found
+        if body is None:
+            complete = False
             continue
-        for number in re.findall(r"\b\d{4}\b", found):
-            target = by_number.get(number)
-            if target is None:
-                problems.append(f"{name}: {label} cites {number}, which is not a record")
-            elif target.front.get("status") in ("superseded", "withdrawn"):
-                problems.append(f"{name}: {label} cites {number}, which is {target.front['status']}. Update the principle")
-            cited.add(number)
+        sections, bad, has_section = principle_sections(body)
+        if not has_section:
+            problems.append(f"{name}: no ## Principles section, so no principle in it is checked")
+        for heading in bad:
+            problems.append(f"{name}: {heading!r} is not a principle heading. Write ### <label>. <title>, such as ### P1. Title")
+        for label, lines in sections:
+            if label in labels:
+                where = "twice in this file" if labels[label] == name else f"also in {labels[label]}"
+                problems.append(f"{name}: label {label} is used {where}. Labels are unique across {folder}/")
+            else:
+                labels[label] = name
+            found = next((line for line in lines if line.startswith("Records:")), None)
+            if found is None:
+                problems.append(f"{name}: {label} has no Records line. List the records it comes from, or none")
+                continue
+            for number in re.findall(r"\b\d{4}\b", found):
+                target = by_number.get(number)
+                if target is None:
+                    problems.append(f"{name}: {label} cites {number}, which is not a record")
+                elif target.front.get("status") in ("superseded", "withdrawn"):
+                    problems.append(f"{name}: {label} cites {number}, which is {target.front['status']}. Update the principle")
+                cited.add(number)
+    if not complete:
+        return problems
     for one in records:
         if (
             one.front.get("category") == "behavior"
@@ -413,7 +505,9 @@ def principles_problems(root, records, config):
             and one.number not in cited
             and one.front.get("principle") != "none"
         ):
-            problems.append(f"{one.file}: no principle cites this record. Cite it in {name}, or set principle: none")
+            problems.append(
+                f"{one.file}: no principle cites this record. Cite it in a principles file in {folder}/, or set principle: none"
+            )
     return problems
 
 
@@ -435,7 +529,8 @@ def check(root, require_architecture=True):
         problems += field_problems(one) + affects_problems(one, components) + link_problems(one, by_number)
         problems += citation_problems(one, contracts) + approval_gate_problems(one, config)
         notes += [note for note in (uncited_note(one, contracts), unrecorded_note(one), language_note(one)) if note]
-    problems += approvals_problems(config, ".threnos/config.toml") + principles_problems(root, records, config)
+    problems += approvals_problems(config, ".threnos/config.toml") + paths_problems(config, ".threnos/config.toml")
+    problems += principles_problems(root, records, config)
     if "identity" in config:
         problems.append(".threnos/config.toml: identity is user-only. Set it in .threnos/local.toml or the global file")
     architecture = yaml.safe_load((root / "architecture.yaml").read_text()) or {} if (root / "architecture.yaml").is_file() else {}

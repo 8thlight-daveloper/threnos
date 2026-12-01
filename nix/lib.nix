@@ -36,6 +36,18 @@ let
       repositoryContext = (manifest.rules or { }).repository_context or "on";
       mutationCadence = (manifest.rules or { }).mutation_cadence or "nightly";
       seedSkip = (manifest.seeds or { }).skip or [ ];
+      paths = manifest.paths or { };
+      badPathKeys = builtins.filter (key: key != "principles") (builtins.attrNames paths);
+      principlesPath = paths.principles or "docs/principles";
+      principlesParts = builtins.filter (part: part != "" && part != ".") (lib.splitString "/" principlesPath);
+      reference = [ "docs" "reference" ];
+      principlesOk =
+        builtins.isString principlesPath
+        && principlesParts != [ ]
+        && !(lib.hasPrefix "/" principlesPath)
+        && !(builtins.elem ".." principlesParts)
+        && lib.take (builtins.length principlesParts) reference != principlesParts
+        && lib.take 2 principlesParts != reference;
       approvals = manifest.approvals or { };
       notGates = [ "independence" "escalations" ];
       badGates = builtins.filter (gate: !(builtins.elem gate notGates) && !(builtins.elem gate gates)) (builtins.attrNames approvals);
@@ -64,6 +76,9 @@ let
       (builtins.isList escalations && builtins.all (each: builtins.isString each && builtins.match "[[:space:]]*" each == null) escalations)
       "approvals.escalations must be a list of non-empty strings";
     assert lib.assertMsg (builtins.isList seedSkip && builtins.all builtins.isString seedSkip) "seeds.skip must be a list of paths";
+    assert lib.assertMsg (badPathKeys == [ ]) "paths names settings that do not exist: ${toString badPathKeys}. Settings: principles";
+    assert lib.assertMsg principlesOk
+      "paths.principles must be a folder relative to the project root, with no .. part, and not docs/reference, inside it, or a folder that contains it";
     assert lib.assertMsg (missing == [ ])
       (lib.concatMapStringsSep "; " (each: "${each.name} requires ${each.needed}, which is off") missing);
     warn

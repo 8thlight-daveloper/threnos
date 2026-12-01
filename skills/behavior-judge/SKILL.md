@@ -10,12 +10,12 @@ skill is a development workflow, not a model dependency in the shipped product.
 
 ## Read the authority
 
-Read `README.md`, `AGENTS.md`, the shared rules it imports, and the project's product principles file. The project
-pointers in `AGENTS.md` name that file. Read the further behavior rules those pointers list and any rules the file
-points to, then the project's architecture docs in `docs/architecture/`, the contracts, and the accepted decisions
-relevant to the question. The architecture views hold interaction and layout rules that bear on behavior calls. Resolve
-paths from the repository root or this skill's canonical directory, not from a process's working directory.
-Vendor-specific discovery paths may be symlinks to this directory.
+Read `README.md`, `AGENTS.md`, the shared rules it imports, and the project's product principles file in
+`docs/principles/`. The project pointers in `AGENTS.md` name that file. Read the further behavior rules those pointers
+list and any rules the file points to, then the project's architecture docs in `docs/architecture/`, the contracts, and
+the accepted decisions relevant to the question. The architecture views hold interaction and layout rules that bear on
+behavior calls. Resolve paths from the repository root or this skill's canonical directory, not from a process's working
+directory. Vendor-specific discovery paths may be symlinks to this directory.
 
 The project's file holds the product principles, each with the records it comes from. Read it, not every behavior
 record. Open a cited record only when a case needs the reasoning behind a principle. This skill holds the delegated
@@ -85,7 +85,7 @@ rules. Follow the task's authorization and the repository's protected-artifact r
 implementing it, and verify it with observable examples. Keep test and implementation authorship separate. Report
 contract conflicts rather than silently repairing them. Never mark a judge's decision as a person's approval.
 
-### Editing the principles file
+### Editing a principles file
 
 When a ruling generalizes into a new principle, or sharpens one, propose the edit with the records it comes from. Who
 may approve the edit is the `principles` list under `[approvals]` in `.threnos/config.toml`. When `.threnos/local.toml`
