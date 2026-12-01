@@ -39,4 +39,4 @@ mutation_cadence = "nightly"
 
 [skills]
 # behavior-judge = "off"
-# ux-designer = "off"
+# wall-of-code-review = "off"

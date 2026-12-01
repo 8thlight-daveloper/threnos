@@ -63,8 +63,8 @@ against a document.
 
 onboard-kit is adding a second principles file for its interface, in the same folder: how the program shows things, as
 opposed to what it may do to data. It covers focus and emphasis, colour that never carries meaning alone, keys, and
-previews before destructive actions. The [ux-designer skill](../skills/ux-designer/SKILL.md) is to propose changes to it
-and judge screens against it, and a person approves changes.
+previews before destructive actions. A UX reviewer is to propose changes to it and judge screens against it, and a
+person approves changes.
 
 Keep each rule in one home. A behavior rule ("side effects on other data are computed before commit") belongs in the
 behavior principles. Its presentation ("show a dry run, confirm with a deliberate key") belongs in the interface

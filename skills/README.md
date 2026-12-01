@@ -24,9 +24,10 @@ General skills the process leans on. They work in any project.
 | [comments-review](comments-review/SKILL.md)         | Dissolve comments into names, types, shared code, and tests before a commit                                           |
 | [wall-of-code-review](wall-of-code-review/SKILL.md) | Split long functions so the caller reads as a table of contents                                                       |
 | [commit-message](commit-message/SKILL.md)           | Write a subject-line commit, with a body only for a why recorded nowhere else                                         |
-| [pr-draft](pr-draft/SKILL.md)                       | Audit branch history and draft a PR using the repository's template and conventions                                   |
-| [pr-review](pr-review/SKILL.md)                     | Review a PR with checked assumptions, test evidence, and paste-ready comments                                         |
-| [ux-designer](ux-designer/SKILL.md)                 | Review and shape an interface, and judge it against the project's interface principles                                |
+
+A skill ships when the shared rules name it, or when a skill that ships names it. A retired skill is listed under
+`retired` in `manifest.toml`. Sync removes its installed copy, leaves an ejected copy alone, and warns about a setting
+that still names it.
 
 ## Install into a project
 

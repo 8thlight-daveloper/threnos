@@ -17,6 +17,7 @@ The documents a person chooses. The shared rules and skills read them from here.
 | Document               | Path                                               |
 | ---------------------- | -------------------------------------------------- |
 | Product principles     | `docs/principles/product-principles.md`            |
+| Design principles      | `docs/principles/design-principles.md`, or none    |
 | Further behavior rules | `<records the behavior judge also reads>`, or none |
 | Testing stack doc      | `docs/stack/testing.md`                            |
 | Issue sizing examples  | `docs/reference/issue-sizing.md`, or none          |

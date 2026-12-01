@@ -174,6 +174,11 @@ A comment is a smell. Say it in a name, a type, shared code, or a test, and keep
 none of those can carry. Run the `comments-review` skill on code before you commit it. The domain model is the example:
 it has no comments, because the reference docs and the contracts carry the facts.
 
+## Function shape
+
+A function reads as a table of contents. Split a long function into named phases, so the caller shows the steps and each
+helper holds one. Run the `wall-of-code-review` skill on code before you commit it.
+
 ## Commits and pushes
 
 Write a subject-line commit message, as the `commit-message` skill describes. Stage named paths. Never push without a

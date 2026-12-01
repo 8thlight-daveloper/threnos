@@ -82,9 +82,10 @@ project, or into a scratch directory with a `go.mod`.
   behavior changes for an agent.
 - Edit a skill in `skills/`, never in a project's `.agents/skills/`. A skill is a folder with a `SKILL.md`, written with
   no agent vendor in mind.
-- A new skill needs a row in [skills/README.md](skills/README.md). If the shared rules name it, add
-  `citedByRules = true` for it in [skills/manifest.toml](skills/manifest.toml). If it cannot work without another skill,
-  list that skill under `requires`.
+- A new skill ships only when the shared rules, or a skill that ships, name it. It needs a row in
+  [skills/README.md](skills/README.md). If the shared rules name it, add `citedByRules = true` for it in
+  [skills/manifest.toml](skills/manifest.toml). If it cannot work without another skill, list that skill under
+  `requires`.
 
 ## Commits and pull requests
 
@@ -92,5 +93,4 @@ project, or into a scratch directory with a `go.mod`.
   body only for a reason that no doc or issue records.
 - Stage named paths, and keep one change per commit.
 - Run the [comments-review](skills/comments-review/SKILL.md) skill on code you add. A comment is a smell here.
-- The [pr-draft](skills/pr-draft/SKILL.md) skill audits a branch's history and drafts the pull request description.
 - Never force-push a branch you did not create.

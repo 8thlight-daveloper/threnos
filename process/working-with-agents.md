@@ -67,8 +67,8 @@ conclusion.
 - **No comments.** A comment is a smell. Say it in a name, a type, shared code, or a test. Keep a comment only for a
   fact that none of those can carry, such as an upstream quirk. Run the
   [comments-review skill](../skills/comments-review/SKILL.md) before committing.
-- **Functions read as a table of contents.** The [wall-of-code-review skill](../skills/wall-of-code-review/SKILL.md)
-  finds long functions to split.
+- **Functions read as a table of contents.** The shared rules require it. Run the
+  [wall-of-code-review skill](../skills/wall-of-code-review/SKILL.md) before committing to find long functions to split.
 - **Follow the linter, with no exceptions.**
 
 Keep lasting facts in docs and contracts so deleting code does not delete its specification.

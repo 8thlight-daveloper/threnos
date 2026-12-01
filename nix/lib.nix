@@ -9,6 +9,8 @@ let
   defaultOf = name: (registry.skills.${name} or { }).default or "on";
   requiresOf = name: (registry.skills.${name} or { }).requires or [ ];
   citedBy = name: (registry.skills.${name} or { }).citedByRules or false;
+  retired = registry.retired or { };
+  retiredNames = builtins.attrNames retired;
 
   checked =
     assert lib.assertMsg (builtins.all (name: builtins.elem name skillDirs) (builtins.attrNames (registry.skills or { })))
@@ -18,6 +20,8 @@ let
       "skills/manifest.toml requires a skill that has no folder in skills/";
     assert lib.assertMsg (builtins.all (name: builtins.elem (defaultOf name) states) skillDirs)
       "skills/manifest.toml gives a skill a default other than on, off, or ejected";
+    assert lib.assertMsg (builtins.all (name: !(builtins.elem name skillDirs)) retiredNames)
+      "skills/manifest.toml retires a skill that still has a folder in skills/";
     true;
 
   # Reads a project's manifest and returns what each skill and the rules are set to.
@@ -27,7 +31,9 @@ let
     let
       manifest = if builtins.pathExists manifestPath then builtins.fromTOML (builtins.readFile manifestPath) else { };
       chosen = manifest.skills or { };
-      unknown = builtins.filter (name: !(builtins.elem name skillDirs)) (builtins.attrNames chosen);
+      unknown = builtins.filter (name: !(builtins.elem name skillDirs) && !(builtins.elem name retiredNames)) (builtins.attrNames chosen);
+      retiredChosen = builtins.filter (name: builtins.elem name retiredNames) (builtins.attrNames chosen);
+      retiredEjected = builtins.filter (name: chosen.${name} == "ejected") retiredChosen;
       stateOf = name: chosen.${name} or (defaultOf name);
       badState = builtins.filter (name: !(builtins.elem (stateOf name) states)) skillDirs;
       inState = wanted: builtins.filter (name: stateOf name == wanted) skillDirs;
@@ -62,7 +68,9 @@ let
         (builtins.filter present skillDirs);
       mentionRules = builtins.filter (name: stateOf name == "off" && citedBy name) skillDirs;
 
-      warn = lib.foldl' (value: name: lib.warn "Skill ${name} is off, and the shared rules tell agents to use it." value);
+      warnRetired = lib.foldl' (value: name:
+        lib.warn "Skill ${name} is retired from Threnos. ${retired.${name}.note or ""} Remove its line from .threnos/config.toml." value);
+      warn = value: names: warnRetired (lib.foldl' (value: name: lib.warn "Skill ${name} is off, and the shared rules tell agents to use it." value) value names) retiredChosen;
     in
     assert lib.assertMsg (unknown == [ ]) "The manifest names skills that do not exist: ${toString unknown}";
     assert lib.assertMsg (badState == [ ]) "Each skill must be on, off, or ejected. Fix: ${toString badState}";
@@ -85,7 +93,7 @@ let
       {
         on = inState "on";
         off = inState "off";
-        ejected = inState "ejected";
+        ejected = inState "ejected" ++ retiredEjected;
         inherit rules repositoryContext mutationCadence seedSkip approvals;
       }
       (if rules == "on" then mentionRules else [ ]);
